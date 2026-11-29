@@ -16,7 +16,7 @@ The v0.8 runtime passed native MSVC, eight Windows suites, six Linux suites, nat
 
 Public preparation checks passed on 2026-11-29: native MSVC/eight Windows suites, six Linux suites, GPU smoke/idle recovery, developer MSIX identity and the new Setup install/reinstall/diagnostic launch/uninstall test. The latter verified executable identity, per-user shortcut/uninstall registration and settings/pins preservation. Public download archive integrity and SHA-256 checks passed. Release automation waits for every build/package job. See docs/BUILD_VERIFICATION.md and docs/WINDOWS_CHECKLIST.md. Do not describe synthetic tests as physical observations.
 
-Publication is pending creation of the clean public repository and release. Existing development history remains private. The prepared Setup is unsigned; its successful CI installation does not establish publisher trust or physical Windows interaction quality.
+The public repository is https://github.com/SatoruAkaibara/WinIsland. Its fresh history contains no private development commits. Public source commit 71ff0c2113a78e91986f74b8fffc912609b1fc42 is tagged v0.8.0-preview.1. The public release is https://github.com/SatoruAkaibara/WinIsland/releases/tag/v0.8.0-preview.1. Its tagged release workflow passed all five jobs, including publishing, in https://github.com/SatoruAkaibara/WinIsland/actions/runs/46246763986. Setup, portable ZIP and SHA256SUMS.txt are attached directly to the release. Setup is unsigned; successful CI installation does not establish publisher trust or physical Windows interaction quality. Existing private development history remains private.
 
 ## Continue work
 

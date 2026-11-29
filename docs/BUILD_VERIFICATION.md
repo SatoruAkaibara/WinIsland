@@ -19,3 +19,7 @@ Setup and the portable app are unsigned. Neither imports certificates. The separ
 Physical sensor-to-pill movement, Explorer drag reveal, rapid navigation/control targeting, source changes during scrubbing with two real providers, real fullscreen apps and actual monitor/DPI changes. Check 2560 × 1440 and other resolutions at 100/125/150/200%, negative coordinates and monitor changes. Also complete accessibility, device-loss and measured CPU/RAM/frame-pacing checks.
 
 No numeric CPU, memory or frame-rate target is claimed. Automated screenshots use controlled inputs, not real provider or physical pointer observations. The release remains a preview.
+
+## Published preview
+
+[Public tagged CI](https://github.com/SatoruAkaibara/WinIsland/actions/runs/46246763986) passed Windows, Linux, Setup smoke, developer MSIX and publishing jobs for source `71ff0c2113a78e91986f74b8fffc912609b1fc42`, tag `v0.8.0-preview.1`. The attached public files are unsigned Setup, portable ZIP and SHA256SUMS.txt. Physical Windows interaction checks remain pending as described above.
