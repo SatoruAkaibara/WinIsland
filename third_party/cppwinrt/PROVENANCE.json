@@ -1,0 +1,42 @@
+{
+  "generator_snapshot": {
+    "sha": "88c0f47aa94d7b6d86751a76f8d15781ccbc83a4",
+    "commit_date": "2026-11-23T19:26:23Z"
+  },
+  "metadata_snapshot": {
+    "sha": "bba0bd33e5e89bcd21ff896cf936fa13de7a3896",
+    "commit_date": "2026-11-28T18:19:36Z"
+  },
+  "metadata_path": "crates/libs/default/Windows.winmd",
+  "metadata_sha256": "acca774164ef51fc894503644e1ae1305d106ba1705c6a41cf11b3639efdab92",
+  "generator_archive_sha256": "30cc6dcfb33ba62b98c098fb2216cef8a7a32d45c1ef4fc8230e5a2e704ceaa1",
+  "local_generator_version": "2.0.20261129.0 (local build identifier, not a Microsoft release version)",
+  "headers": 80,
+  "roots": [
+    "Windows.Foundation",
+    "Windows.Foundation.Collections",
+    "Windows.Media.Control",
+    "Windows.Storage.Streams",
+    "Windows.UI.Notifications",
+    "Windows.UI.Notifications.Management",
+    "Windows.ApplicationModel",
+    "Windows.Data.Xml.Dom"
+  ],
+  "postprocessing": [
+    {
+      "file": "winrt/Windows.Data.Xml.Dom.h",
+      "original_sha256": "f270d6b3c87b7e1d4bf46e3414fcea2d901a76c6bbb6ad9084253e89fb752a40",
+      "reason": "Local generator emitted empty names for nine IInspectable result values in both consumer and producer methods. Name each winrt_impl_result; ABI and logic unchanged.",
+      "replacements": [
+        9,
+        9,
+        9
+      ],
+      "producer_replacements": [
+        9,
+        9,
+        9
+      ]
+    }
+  ]
+}

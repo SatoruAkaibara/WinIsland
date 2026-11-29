@@ -1,0 +1,12 @@
+/build*/
+/.vs/
+*.user
+*.pdb
+*.pfx
+*.p12
+*.key
+*.pem
+.env
+.env.*
+__pycache__/
+*.pyc

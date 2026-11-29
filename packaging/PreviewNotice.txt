@@ -1,0 +1,17 @@
+WinIsland 0.8.0 Preview
+
+Windows 11 x64. This is an early, unsigned preview.
+
+Installation is for your account only. No administrator access or certificate
+import is required. A Start menu shortcut and uninstaller will be added.
+Automatic startup is not enabled. Your settings and pins survive uninstall.
+
+The island starts hidden when idle. After launch, hover at the top-center edge
+of your screen, or use Open island from its tray menu (possibly under ^).
+
+Media, Pomodoro, text clipboard, pins and Shelf are available. Notification
+previews require separate MSIX package identity and are unavailable here.
+
+Physical pointer/drag, real media providers and real monitor/DPI changes still
+need desktop testing. Keep Windows protections enabled. If your security policy
+blocks unsigned software, wait for a trusted signed release.

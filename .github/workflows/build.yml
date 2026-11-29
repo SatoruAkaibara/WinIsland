@@ -1,0 +1,130 @@
+name: Native build and core tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Capture native navigation and idle UI smoke checks
+        shell: pwsh
+        run: |
+          $process = Start-Process ./build/Release/WinIsland.exe -ArgumentList '--verify-ui', (Join-Path $PWD 'build/ui-smoke') -PassThru
+          if (-not $process.WaitForExit(45000)) { $process.Kill(); throw 'UI smoke timed out; inspect artifacts.' }
+          if ($process.ExitCode -ne 0) { throw 'UI smoke failed; inspect artifacts.' }
+          $state = Get-Content build/ui-smoke/ui-smoke.json -Raw | ConvertFrom-Json
+          if (-not $state.passed) { throw 'UI smoke did not pass.' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WinIsland-ui-smoke
+          path: build/ui-smoke/*
+      - name: Check portable notification diagnostics without opening UI
+        shell: pwsh
+        run: |
+          $report = Join-Path $PWD 'build/portable-notifications.json'
+          $process = Start-Process ./build/Release/WinIsland.exe -ArgumentList ('--diagnose-notifications "' + $report + '"') -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'Diagnostic process failed.' }
+          $state = Get-Content $report -Raw | ConvertFrom-Json
+          if ($state.hasPackageIdentity -or $state.listenerAvailable) { throw 'Portable diagnostics unexpectedly used package-only APIs.' }
+      - name: Validate and create unsigned MSIX
+        shell: pwsh
+        run: ./scripts/build-msix.ps1 -Executable ./build/Release/WinIsland.exe
+      - name: Create portable preview ZIP and complete source archive
+        shell: pwsh
+        run: python scripts/package-release.py --exe build/Release/WinIsland.exe --output "$env:RUNNER_TEMP/WinIsland-release-preview"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinIsland-v0.8-preview
+          path: ${{ runner.temp }}/WinIsland-release-preview/*
+      - name: Build public per-user Setup and download set
+        shell: pwsh
+        run: |
+          ./scripts/build-setup.ps1 -Executable ./build/Release/WinIsland.exe
+          python scripts/package-public-release.py --exe build/Release/WinIsland.exe --setup build-setup/WinIsland-0.8.0-Setup-x64.exe --output "$env:RUNNER_TEMP/WinIsland-public-release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinIsland-public-release
+          path: ${{ runner.temp }}/WinIsland-public-release/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinIsland-windows-x64
+          path: |
+            build/Release/WinIsland.exe
+            build-msix/*.msix
+            build/portable-notifications.json
+            THIRD_PARTY_NOTICES.txt
+  portable-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DBUILD_TESTING=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+  notification-package:
+    needs: windows
+    # Server 2022 is older than the app's Windows 11 build-22000 minimum.
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinIsland-windows-x64
+          path: build-artifact
+      - name: Sign development package (public certificate only)
+        shell: powershell
+        run: ./scripts/build-dev-package.ps1 -Executable ./build-artifact/build/Release/WinIsland.exe
+      - name: Install and check package identity on disposable runner
+        shell: powershell
+        run: ./scripts/test-msix-install.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WinIsland-notification-test
+          path: build-msix/notification-test/*
+  setup-smoke:
+    needs: windows
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinIsland-public-release
+          path: public-release
+      - name: Check per-user install, reinstall, launch and uninstall
+        shell: pwsh
+        run: |
+          Expand-Archive public-release/WinIsland-0.8.0-Portable-x64.zip build-portable
+          ./scripts/test-setup.ps1 -Setup public-release/WinIsland-0.8.0-Setup-x64.exe -Executable build-portable/WinIsland.exe
+  publish-preview:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'SatoruAkaibara/WinIsland'
+    needs: [windows, portable-core, notification-package, setup-smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinIsland-public-release
+          path: public-release
+      - name: Publish tested preview assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python -c 'import os,re; assert re.fullmatch(r"v0\.8\.0-preview\.[0-9]+",os.environ["RELEASE_TAG"]), "Expected a v0.8.0 preview tag"'
+          if gh release view "$RELEASE_TAG" --json assets --jq '.assets | length' > "$RUNNER_TEMP/release-assets.txt"; then
+            if [ "$(cat "$RUNNER_TEMP/release-assets.txt")" != "0" ]; then
+              echo 'Existing release assets are preserved; no automatic replacement.'
+              exit 0
+            fi
+            gh release upload "$RELEASE_TAG" public-release/*
+            gh release edit "$RELEASE_TAG" --prerelease --title "WinIsland 0.8.0 Preview" --notes-file docs/RELEASE_NOTES.md
+          else
+            gh release create "$RELEASE_TAG" public-release/* --verify-tag --prerelease --title "WinIsland 0.8.0 Preview" --notes-file docs/RELEASE_NOTES.md
+          fi
